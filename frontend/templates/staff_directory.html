@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}Staff Directory{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-8">
+            <h2><i class="fas fa-users"></i> Staff Directory</h2>
+            <p class="text-muted">Use these IDs when sending alerts as a patient</p>
+
+            {% if not staff %}
+                <div class="alert alert-info">No staff members found.</div>
+            {% else %}
+                <div class="row">
+                    {% for member in staff %}
+                    <div class="col-md-6 mb-3">
+                        <div class="card h-100">
+                            <div class="card-body">
+                                <div class="d-flex align-items-center justify-content-between">
+                                    <div>
+                                        <h5 class="card-title mb-1">
+                                            <i class="fas fa-user-circle text-primary"></i> {{ member[1]|upper }}
+                                        </h5>
+                                        <p class="text-muted mb-0">
+                                            <span class="badge badge-{{ 'danger' if member[2] == 'admin' else 'info' }}">
+                                                {{ member[2]|upper }}
+                                            </span>
+                                        </p>
+                                    </div>
+                                    <div class="text-center" style="font-size: 2em; font-weight: bold; color: #007bff;">
+                                        {{ member[0] }}
+                                    </div>
+                                </div>
+                                <hr>
+                                <p class="mb-0">
+                                    <small class="text-muted">
+                                        <strong>Use ID {{ member[0] }}</strong> when sending alerts
+                                    </small>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <a href="/admin/dashboard" class="btn btn-secondary mt-3">
+                <i class="fas fa-arrow-left"></i> Back to Dashboard
+            </a>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card bg-info text-white">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-lightbulb"></i> Tips for Patients</h5>
+                </div>
+                <div class="card-body">
+                    <p class="mb-2">
+                        <strong>Sending Alerts:</strong>
+                    </p>
+                    <ul class="small mb-3">
+                        <li>Choose your alert type (Emergency, Discomfort, Pain, Other)</li>
+                        <li>Describe your condition clearly</li>
+                        <li>Enter the Staff/Admin ID from this list</li>
+                        <li>Click the arrow button to send</li>
+                    </ul>
+                    <hr class="bg-white">
+                    <p class="mb-2">
+                        <strong>Alert Types:</strong>
+                    </p>
+                    <ul class="small">
+                        <li><span class="badge badge-danger">EMERGENCY</span> - Urgent medical help needed</li>
+                        <li><span class="badge badge-warning">DISCOMFORT</span> - General discomfort</li>
+                        <li><span class="badge badge-info">PAIN</span> - Moderate to severe pain</li>
+                        <li><span class="badge badge-secondary">OTHER</span> - Other concerns</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

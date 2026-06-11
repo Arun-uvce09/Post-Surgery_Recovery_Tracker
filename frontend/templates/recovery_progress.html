@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Recovery Progress</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="main-bg">
+    <div class="dashboard">
+        <h2>Recovery Progress for Patient {{ patient_id }}</h2>
+        <table border="1" style="margin:auto;">
+            <tr><th>Date</th><th>Temperature</th><th>Pain Level</th><th>Symptoms</th><th>Medication Taken</th></tr>
+            {% for log in logs %}
+            <tr>
+                <td>{{ log[0] }}</td>
+                <td>{{ log[1] }}</td>
+                <td>{{ log[2] }}</td>
+                <td>{{ log[3] }}</td>
+                <td>{{ 'Yes' if log[4] else 'No' }}</td>
+            </tr>
+            {% endfor %}
+        </table>
+        <a href="/admin/dashboard" class="btn">Back to Dashboard</a>
+    </div>
+</body>
+</html>

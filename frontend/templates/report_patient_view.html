@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container mt-3">
+  {% include '_back_button.html' with context %}
+  <h2>Report: {{ report[1] }}</h2>
+  <div class="mb-2 small text-muted">Created by {{ report[3] }} at {{ report[4] }}</div>
+  <div class="card">
+    <div class="card-body">
+      <p style="white-space:pre-wrap">{{ report[2] }}</p>
+    </div>
+  </div>
+  <a class="btn btn-secondary mt-3" href="{{ url_for('reports.list_reports', patient_id=patient_id) }}">Back</a>
+</div>
+{% endblock %}

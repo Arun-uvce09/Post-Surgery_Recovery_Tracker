@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container mt-3">
+  <h2>Patient Reports</h2>
+  {% include '_back_button.html' with context %}
+  <div class="mb-2">
+    <a class="btn btn-success" href="{{ url_for('reports.create_report', patient_id=patient_id) }}">Create New Report</a>
+  </div>
+  <table class="table table-striped">
+    <thead>
+      <tr><th>ID</th><th>Title</th><th>Created By</th><th>Created At</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for r in reports %}
+      <tr>
+        <td>{{ r[0] }}</td>
+        <td>{{ r[1] }}</td>
+        <td>{{ r[3] }}</td>
+        <td>{{ r[4] }}</td>
+        <td><a class="btn btn-sm btn-primary" href="{{ url_for('reports.view_report', patient_id=patient_id, report_id=r[0]) }}">View</a></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5">No reports yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

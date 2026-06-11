@@ -1,0 +1,8 @@
+{# Reusable back button. If a specific back_url is provided, link there; otherwise use history.back() #}
+<div class="mb-3 text-center" style="margin-top:30px;">
+  {% if back_url %}
+    <a class="btn btn-outline-secondary" href="{{ back_url }}">&larr; Back</a>
+  {% else %}
+    <button type="button" class="btn btn-outline-secondary" onclick="history.back()">&larr; Back</button>
+  {% endif %}
+</div>

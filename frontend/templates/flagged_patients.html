@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+
+{% block title %}Flagged Patients{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2><i class="fas fa-exclamation-triangle text-danger"></i> Flagged Patients Needing Intervention</h2>
+
+    {% if not flagged %}
+        <div class="alert alert-info">
+            <i class="fas fa-check-circle"></i> No patients are currently flagged. All is well!
+        </div>
+    {% else %}
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover">
+                <thead class="thead-dark">
+                    <tr>
+                        <th>Patient ID</th>
+                        <th>Patient Name</th>
+                        <th>Unresolved Alerts</th>
+                        <th>Latest Alert Message</th>
+                        <th>Alert Type</th>
+                        <th>Alert Time</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in flagged %}
+                    <tr>
+                        <td><strong>{{ p[0] }}</strong></td>
+                        <td><strong>{{ p[1] or 'Unknown' }}</strong></td>
+                        <td>
+                            <span class="badge badge-danger">{{ p[2] }}</span>
+                        </td>
+                        <td>
+                            {% if p[3] %}
+                                <div style="max-width: 300px; word-wrap: break-word;">
+                                    <small class="text-muted">{{ p[3][:100] }}{% if p[3]|length > 100 %}...{% endif %}</small>
+                                </div>
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if p[4] %}
+                                <span class="badge badge-{{ 'danger' if p[4] == 'emergency' else 'warning' if p[4] == 'discomfort' else 'info' if p[4] == 'pain' else 'secondary' }}">
+                                    {{ p[4]|upper }}
+                                </span>
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if p[5] %}
+                                <small class="text-muted">{{ p[5] }}</small>
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="btn-group btn-group-sm" role="group">
+                                <a href="/recovery_progress/{{ p[0] }}" class="btn btn-primary" title="View patient progress">
+                                    <i class="fas fa-chart-line"></i> Progress
+                                </a>
+                                <button type="button" class="btn btn-info" data-toggle="modal" data-target="#alertModal" 
+                                        data-patient-id="{{ p[0] }}" 
+                                        data-patient-name="{{ p[1] }}"
+                                        title="View all alerts">
+                                    <i class="fas fa-envelope"></i> Alerts
+                                </button>
+                                <form action="{{ url_for('admin.resolve_alerts', patient_id=p[0]) }}" method="post" style="display:inline;">
+                                    <button type="submit" class="btn btn-success" title="Mark all alerts as resolved">
+                                        <i class="fas fa-check"></i> Resolve
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+
+    <a href="/admin/dashboard" class="btn btn-secondary mt-3">
+        <i class="fas fa-arrow-left"></i> Back to Dashboard
+    </a>
+</div>
+
+<!-- Alert Details Modal -->
+<div class="modal fade" id="alertModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-bell"></i> Alert Messages for <span id="modalPatientName"></span>
+                </h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body" id="alertModalBody" style="max-height: 500px; overflow-y: auto;">
+                <p class="text-muted">Loading alerts...</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const alertModal = document.getElementById('alertModal');
+    if (alertModal) {
+        alertModal.addEventListener('show.bs.modal', function (event) {
+            const button = event.relatedTarget;
+            const patientId = button.getAttribute('data-patient-id');
+            const patientName = button.getAttribute('data-patient-name');
+            
+            document.getElementById('modalPatientName').textContent = patientName;
+            
+            // Fetch alerts for this patient
+            fetch(`/admin/get_patient_alerts/${patientId}`)
+                .then(response => response.json())
+                .then(data => {
+                    const alertsHtml = data.alerts.map(alert => `
+                        <div class="alert alert-${getAlertClass(alert.alert_type)} mb-3 border-left-4">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="mb-1">
+                                        <strong>${alert.alert_type.toUpperCase()}</strong>
+                                        <span class="badge badge-${getAlertClass(alert.alert_type)}">${alert.alert_type}</span>
+                                    </h6>
+                                    <p class="mb-1">${escapeHtml(alert.message)}</p>
+                                    <small class="text-muted">
+                                        <i class="fas fa-calendar"></i> ${alert.alert_date} at ${alert.created_at}
+                                    </small>
+                                </div>
+                                <span class="badge badge-${alert.resolved ? 'success' : 'danger'}">
+                                    ${alert.resolved ? 'Resolved' : 'Unresolved'}
+                                </span>
+                            </div>
+                        </div>
+                    `).join('');
+                    
+                    document.getElementById('alertModalBody').innerHTML = alertsHtml || '<p class="text-muted">No alerts found.</p>';
+                })
+                .catch(error => {
+                    console.error('Error loading alerts:', error);
+                    document.getElementById('alertModalBody').innerHTML = '<p class="text-danger">Error loading alerts.</p>';
+                });
+        });
+    }
+});
+
+function getAlertClass(alertType) {
+    switch(alertType) {
+        case 'emergency': return 'danger';
+        case 'discomfort': return 'warning';
+        case 'pain': return 'info';
+        default: return 'secondary';
+    }
+}
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+</script>
+{% endblock %}

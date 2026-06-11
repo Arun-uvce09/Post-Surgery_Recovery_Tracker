@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+
+{% block title %}Admin — Chats{% endblock %}
+
+{% block content %}
+  <h3>All Chats</h3>
+  <div class="card">
+    <div class="card-body">
+      <div id="admin-chats-list"></div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block scripts %}
+  <script>
+    async function loadAllChats(){
+      const res = await fetch('/chats');
+      if(!res.ok) return;
+      const js = await res.json();
+      const list = js.chats || [];
+      const cont = document.getElementById('admin-chats-list');
+      cont.innerHTML = '';
+      list.forEach(m => {
+        const d = document.createElement('div');
+        d.className = 'mb-2 p-2 border rounded';
+        d.innerHTML = `<strong>${m.sender_id} → ${m.receiver_id}</strong> <small class='text-muted'>${m.sent_at}</small><div>${m.message}</div>`;
+        cont.appendChild(d);
+      });
+    }
+    document.addEventListener('DOMContentLoaded', loadAllChats);
+  </script>
+{% endblock %}

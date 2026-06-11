@@ -1,0 +1,329 @@
+{% extends "base.html" %}
+
+{% block title %}User Dashboard - Recovery Tracker{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-2">
+        <div class="row mb-4">
+            <div class="col">
+                <h2>Welcome {{ username }}</h2>
+                <p class="lead">Track your recovery progress</p>
+            </div>
+        </div>
+
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+
+
+        <!-- Vitals Entry Form -->
+        <div class="card mb-4">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="fas fa-notes-medical"></i> Enter Today's Vitals</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="/submit_vitals">
+                    <div class="form-row">
+                        <div class="form-group col-md-3">
+                            <label for="date">Date</label>
+                            <input type="date" class="form-control" id="date" name="date" value="{{ '' }}" required>
+                        </div>
+                        <div class="form-group col-md-3">
+                            <label for="temperature">Temperature (°C)</label>
+                            <input type="number" step="0.1" class="form-control" id="temperature" name="temperature" placeholder="e.g. 37.2">
+                        </div>
+                        <div class="form-group col-md-3">
+                            <label for="blood_pressure">Blood Pressure</label>
+                            <input type="text" class="form-control" id="blood_pressure" name="blood_pressure" placeholder="e.g. 120/80">
+                        </div>
+                        <div class="form-group col-md-3">
+                            <label for="pain_level">Pain Level (0-10)</label>
+                            <input type="number" min="0" max="10" class="form-control" id="pain_level" name="pain_level">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="symptoms">Symptoms / Notes</label>
+                        <textarea class="form-control" id="symptoms" name="symptoms" rows="2" placeholder="Describe any symptoms..."></textarea>
+                    </div>
+
+                    <div class="form-row align-items-end">
+                        <div class="form-group col-md-2">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="medication_taken" name="medication_taken" value="1">
+                                <label class="form-check-label" for="medication_taken">Medication taken</label>
+                            </div>
+                        </div>
+                        <div class="form-group col-md-3">
+                            <label for="medication_name">Medication Name</label>
+                            <input type="text" class="form-control" id="medication_name" name="medication_name" placeholder="Aspirin">
+                        </div>
+                        <div class="form-group col-md-2">
+                            <label for="medication_dose">Dose</label>
+                            <input type="text" class="form-control" id="medication_dose" name="medication_dose" placeholder="500mg">
+                        </div>
+                        <div class="form-group col-md-3">
+                            <label for="medication_freq">Frequency</label>
+                            <input type="text" class="form-control" id="medication_freq" name="medication_freq" placeholder="e.g. Twice daily">
+                        </div>
+                        <div class="form-group col-md-2 text-right">
+                            <button type="submit" class="btn btn-success">Save Vitals</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Emergency Alert Box -->
+        <div class="card mb-4">
+            <div class="card-header bg-danger text-white">
+                <h5 class="mb-0"><i class="fas fa-exclamation-triangle"></i> Emergency Alert</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="/send_alert">
+                    <div class="form-row">
+                        <div class="form-group col-md-4">
+                            <label for="alert_type">Type of Problem</label>
+                            <select class="form-control" id="alert_type" name="alert_type">
+                                <option value="Emergency">Emergency</option>
+                                <option value="Medication Issue">Medication Issue</option>
+                                <option value="Pain">Pain</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div class="form-group col-md-4">
+                            <label for="admin_id">Send To (Admin)</label>
+                            <select class="form-control" id="admin_id" name="admin_id">
+                                <option value="">Select an admin</option>
+                                {% for admin in admins %}
+                                <option value="{{ admin[0] }}">{{ admin[1] }} (ID: {{ admin[0] }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-group col-md-4 text-right align-self-end">
+                            <button type="submit" class="btn btn-danger">Send Alert</button>
+                        </div>
+                    </div>
+
+                    <div class="form-group mt-2">
+                        <label for="issue">Describe the Issue / Message</label>
+                        <textarea class="form-control" id="issue" name="issue" rows="3" placeholder="Describe the emergency or issue..." required></textarea>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Recovery Data Stats -->
+        {% if logs %}
+        <div class="row mb-4">
+            <div class="col-md-4">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h5 class="card-title">Total Entries</h5>
+                        <p class="card-text" style="font-size: 2em; font-weight: bold; color: #007bff;">
+                            {{ logs|length }}
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h5 class="card-title">Latest Temperature</h5>
+                        <p class="card-text" style="font-size: 2em; font-weight: bold;">
+                            {% if logs|length > 0 %}
+                                {% set latest_temp = logs[-1][1] %}
+                                {% if latest_temp > 38.0 or latest_temp < 36.0 %}
+                                    <span style="color: #dc3545;">{{ latest_temp }}°C</span>
+                                {% else %}
+                                    <span style="color: #28a745;">{{ latest_temp }}°C</span>
+                                {% endif %}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card text-center">
+                    <div class="card-body">
+                        <h5 class="card-title">Recovery Status</h5>
+                        <p class="card-text" style="font-size: 2em; font-weight: bold; color: #28a745;">
+                            On Track
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Recovery Logs Table -->
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-list"></i> Recovery Logs
+                </h5>
+            </div>
+            <div class="card-body p-0">
+                {% if logs %}
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover mb-0">
+                            <thead class="thead-dark">
+                                <tr>
+                                    <th><i class="fas fa-calendar"></i> Date</th>
+                                    <th><i class="fas fa-thermometer-half"></i> Temperature</th>
+                                    <th><i class="fas fa-info-circle"></i> Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for log in logs %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ log[0] }}</strong>
+                                    </td>
+                                    <td>
+                                        {% if log[1] %}
+                                            {% if log[1] > 38.0 or log[1] < 36.0 %}
+                                                <span class="badge badge-danger">{{ log[1] }}°C</span>
+                                            {% else %}
+                                                <span class="badge badge-success">{{ log[1] }}°C</span>
+                                            {% endif %}
+                                        {% else %}
+                                            <span class="badge badge-secondary">N/A</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if log[1] %}
+                                            {% if log[1] > 38.0 or log[1] < 36.0 %}
+                                                <span class="badge badge-danger">Abnormal Temperature</span>
+                                            {% else %}
+                                                <span class="badge badge-success">Normal</span>
+                                            {% endif %}
+                                        {% else %}
+                                            <span class="badge badge-secondary">No Data</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="p-4 text-center text-muted">
+                        <i class="fas fa-inbox" style="font-size: 3em; margin-bottom: 1rem; display: block;"></i>
+                        <p>No recovery logs yet. Upload your first data file to get started!</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        <!-- Surgeries & Follow-ups -->
+        <div class="row mt-4">
+            <div class="col-md-6 mb-3">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0"><i class="fas fa-procedures"></i> Surgeries</h5>
+                    </div>
+                    <div class="card-body p-0">
+                        {% if surgeries %}
+                        <div class="table-responsive">
+                            <table class="table table-sm mb-0">
+                                <thead class="thead-light">
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Type</th>
+                                        <th>Date</th>
+                                        <th>Notes</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for s in surgeries %}
+                                    <tr>
+                                        <td>{{ s[0] }}</td>
+                                        <td>{{ s[2] }}</td>
+                                        <td>{{ s[3] }}</td>
+                                        <td>{{ s[4] or '-' }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                            <div class="p-3 text-center text-muted">No surgeries recorded.</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <div class="card">
+                    <div class="card-header bg-warning text-dark">
+                        <h5 class="mb-0"><i class="fas fa-calendar-check"></i> Follow-up Visits</h5>
+                    </div>
+                    <div class="card-body">
+                        {% if followups %}
+                            <div class="table-responsive">
+                                <table class="table table-sm mb-0">
+                                    <thead class="thead-light">
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Next Visit</th>
+                                            <th>Doctor Notes</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for f in followups %}
+                                        <tr>
+                                            <td>{{ f[0] }}</td>
+                                            <td>{{ f[2] }}</td>
+                                            <td>{{ f[3] or '-' }}</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        {% else %}
+                            <div class="p-3 text-center text-muted">No follow-ups scheduled.</div>
+                        {% endif %}
+
+                        <hr>
+                        <h6>Request a Follow-up</h6>
+                        <form method="POST" action="/user/add_followup">
+                            <div class="form-row align-items-end">
+                                <div class="form-group col-md-6">
+                                    <label for="next_visit_date">Preferred Date</label>
+                                    <input type="date" class="form-control" id="next_visit_date" name="next_visit_date" required>
+                                </div>
+                                <div class="form-group col-md-6">
+                                    <label for="notes">Notes for Doctor</label>
+                                    <input type="text" class="form-control" id="notes" name="notes" placeholder="Optional notes">
+                                </div>
+                            </div>
+                            <div class="text-right mt-2">
+                                <button class="btn btn-primary">Request Follow-up</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Links -->
+        <div class="mt-4">
+            <a href="/" class="btn btn-secondary">
+                <i class="fas fa-home"></i> Home
+            </a>
+        </div>
+    </div>
+{% endblock %}
